@@ -1,19 +1,10 @@
 // app/lib/definitions.ts
-// Type definitions for FactorySight - Multi-Tenant Database
-
-// ============ COMPANY ============
-export type Company = {
-  id: number;
-  company_code: string;
-  company_name: string;
-  is_active: boolean;
-  created_at: string;
-};
+// Type definitions for FactorySight - Single-Tenant Architecture
+// Each deployment = One factory = Dedicated database (no company_id needed)
 
 // ============ USER ============
 export type User = {
   id: number;
-  company_id: number;
   account_number: string;
   password: string;
   name: string;
@@ -39,19 +30,27 @@ export type UserPermissions = {
 // ============ MACHINE ============
 export type Machine = {
   id: number;
-  company_id: number;
   machine_code: string;      // "301"
   machine_name: string;      // "喷气机台 301"
   status: 'active' | 'maintenance' | 'offline';
   alert_status: 'none' | 'blue_light' | 'red_light';
   alert_time: string | null;
+  metadata: MachineMetadata;  // Flexible machine-specific data
   created_at: string;
+};
+
+// Flexible metadata structure for machine-specific attributes
+export type MachineMetadata = {
+  model?: string;              // "Toyota JAT810"
+  installation_date?: string;  // "2023-01-15"
+  maintenance_schedule?: string; // "monthly"
+  max_speed?: number;          // 1200
+  [key: string]: any;          // Allow custom fields
 };
 
 // ============ PRODUCTION LOG ============
 export type ProductionLog = {
   id: number;
-  company_id: number;
   machine_id: number;
   log_date: string;          // "2025-10-17"
   log_time: string | null;   // "08:00"
@@ -79,7 +78,6 @@ export type ProductionData = {
 // ============ ROSTER ============
 export type Roster = {
   id: number;
-  company_id: number;
   user_id: number;
   shift: 'A' | 'B' | 'C';
   position: string;
@@ -93,7 +91,6 @@ export type Roster = {
 // ============ AUDIT LOG ============
 export type AuditLog = {
   id: number;
-  company_id: number;
   user_id: number;
   action: 'UPLOAD_CSV' | 'UPDATE_USER' | 'DELETE' | 'UPDATE_PASSWORD' | 'UPDATE_ROSTER' | 'CREATE_ROSTER';
   table_name: string;

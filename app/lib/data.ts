@@ -1,15 +1,14 @@
 // app/lib/data.ts
-// Database queries for FactorySight
+// Database queries for FactorySight - SINGLE-TENANT
+// Each deployment = one factory, no company_id filtering needed!
 
 import postgres from 'postgres';
 import {
-  Company,
   User,
   Machine,
   ProductionLog,
   ProductionLogTable,
   RosterTable,
-  MachineTable,
   DashboardCardData,
   OutputByDate,
   EfficiencyByMachine,
@@ -17,19 +16,6 @@ import {
 } from './definitions';
 
 const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
-
-// ============ COMPANY ============
-export async function fetchCompanyByCode(companyCode: string) {
-  try {
-    const data = await sql<Company[]>`
-      SELECT * FROM company WHERE company_code = ${companyCode}
-    `;
-    return data[0];
-  } catch (error) {
-    console.error('Database Error:', error);
-    throw new Error('Failed to fetch company.');
-  }
-}
 
 // ============ USER ============
 export async function fetchUserByAccountNumber(accountNumber: string) {
@@ -44,11 +30,10 @@ export async function fetchUserByAccountNumber(accountNumber: string) {
   }
 }
 
-export async function fetchUsersByCompany(companyId: number) {
+export async function fetchUsers() {
   try {
     const data = await sql<User[]>`
-      SELECT * FROM users 
-      WHERE company_id = ${companyId} 
+      SELECT * FROM users
       ORDER BY created_at DESC
     `;
     return data;
@@ -59,11 +44,10 @@ export async function fetchUsersByCompany(companyId: number) {
 }
 
 // ============ MACHINE ============
-export async function fetchMachines(companyId: number) {
+export async function fetchMachines() {
   try {
     const data = await sql<Machine[]>`
-      SELECT * FROM machine 
-      WHERE company_id = ${companyId}
+      SELECT * FROM machine
       ORDER BY machine_code ASC
     `;
     return data;
@@ -73,11 +57,11 @@ export async function fetchMachines(companyId: number) {
   }
 }
 
-export async function fetchMachineByCode(companyId: number, machineCode: string) {
+export async function fetchMachineByCode(machineCode: string) {
   try {
     const data = await sql<Machine[]>`
-      SELECT * FROM machine 
-      WHERE company_id = ${companyId} AND machine_code = ${machineCode}
+      SELECT * FROM machine
+      WHERE machine_code = ${machineCode}
     `;
     return data[0];
   } catch (error) {
@@ -87,10 +71,10 @@ export async function fetchMachineByCode(companyId: number, machineCode: string)
 }
 
 // ============ PRODUCTION LOG ============
-export async function fetchProductionLogs(companyId: number, limit: number = 50) {
+export async function fetchProductionLogs(limit: number = 50) {
   try {
     const data = await sql<ProductionLogTable[]>`
-      SELECT 
+      SELECT
         pl.id,
         m.machine_code,
         m.machine_name,
@@ -112,7 +96,6 @@ export async function fetchProductionLogs(companyId: number, limit: number = 50)
       FROM productionlog pl
       JOIN machine m ON pl.machine_id = m.id
       LEFT JOIN users u ON pl.uploaded_by = u.id
-      WHERE pl.company_id = ${companyId}
       ORDER BY pl.log_date DESC, pl.log_time DESC
       LIMIT ${limit}
     `;
@@ -123,10 +106,10 @@ export async function fetchProductionLogs(companyId: number, limit: number = 50)
   }
 }
 
-export async function fetchProductionLogsByMachine(companyId: number, machineCode: string) {
+export async function fetchProductionLogsByMachine(machineCode: string) {
   try {
     const data = await sql<ProductionLogTable[]>`
-      SELECT 
+      SELECT
         pl.id,
         m.machine_code,
         m.machine_name,
@@ -144,7 +127,7 @@ export async function fetchProductionLogsByMachine(companyId: number, machineCod
       FROM productionlog pl
       JOIN machine m ON pl.machine_id = m.id
       LEFT JOIN users u ON pl.uploaded_by = u.id
-      WHERE pl.company_id = ${companyId} AND m.machine_code = ${machineCode}
+      WHERE m.machine_code = ${machineCode}
       ORDER BY pl.log_date DESC, pl.log_time DESC
     `;
     return data;
@@ -154,10 +137,10 @@ export async function fetchProductionLogsByMachine(companyId: number, machineCod
   }
 }
 
-export async function fetchProductionLogsByDate(companyId: number, date: string) {
+export async function fetchProductionLogsByDate(date: string) {
   try {
     const data = await sql<ProductionLogTable[]>`
-      SELECT 
+      SELECT
         pl.id,
         m.machine_code,
         m.machine_name,
@@ -175,7 +158,7 @@ export async function fetchProductionLogsByDate(companyId: number, date: string)
       FROM productionlog pl
       JOIN machine m ON pl.machine_id = m.id
       LEFT JOIN users u ON pl.uploaded_by = u.id
-      WHERE pl.company_id = ${companyId} AND pl.log_date = ${date}
+      WHERE pl.log_date = ${date}
       ORDER BY m.machine_code ASC, pl.log_time ASC
     `;
     return data;
@@ -186,22 +169,21 @@ export async function fetchProductionLogsByDate(companyId: number, date: string)
 }
 
 // ============ DASHBOARD DATA ============
-export async function fetchDashboardCardData(companyId: number): Promise<DashboardCardData> {
+export async function fetchDashboardCardData(): Promise<DashboardCardData> {
   try {
     const today = new Date().toISOString().split('T')[0];
-    
+
     // Total and active machines
     const machineData = await sql`
-      SELECT 
+      SELECT
         COUNT(*) as total,
         COUNT(*) FILTER (WHERE status = 'active') as active
-      FROM machine 
-      WHERE company_id = ${companyId}
+      FROM machine
     `;
 
     // Today's production stats
     const productionData = await sql`
-      SELECT 
+      SELECT
         COALESCE(SUM((custom_data->>'output')::numeric), 0) as total_output,
         COALESCE(AVG((custom_data->>'efficiency')::numeric), 0) as avg_efficiency,
         COALESCE(SUM(
@@ -214,15 +196,14 @@ export async function fetchDashboardCardData(companyId: number): Promise<Dashboa
           COALESCE((custom_data->>'defect_weft_storage')::int, 0)
         ), 0) as total_defects
       FROM productionlog
-      WHERE company_id = ${companyId} AND log_date = ${today}
+      WHERE log_date = ${today}
     `;
 
     // Low efficiency count (machines with avg efficiency < 50%)
     const lowEfficiencyData = await sql`
       SELECT COUNT(DISTINCT machine_id) as count
       FROM productionlog
-      WHERE company_id = ${companyId} 
-        AND log_date = ${today}
+      WHERE log_date = ${today}
         AND (custom_data->>'efficiency')::numeric < 50
         AND (custom_data->>'efficiency')::numeric > 0
     `;
@@ -242,15 +223,14 @@ export async function fetchDashboardCardData(companyId: number): Promise<Dashboa
 }
 
 // ============ CHART DATA ============
-export async function fetchOutputByDate(companyId: number, days: number = 7): Promise<OutputByDate[]> {
+export async function fetchOutputByDate(days: number = 7): Promise<OutputByDate[]> {
   try {
     const data = await sql<OutputByDate[]>`
-      SELECT 
+      SELECT
         log_date as date,
         SUM((custom_data->>'output')::numeric) as output
       FROM productionlog
-      WHERE company_id = ${companyId}
-        AND log_date >= CURRENT_DATE - ${days}
+      WHERE log_date >= CURRENT_DATE - ${days}
       GROUP BY log_date
       ORDER BY log_date ASC
     `;
@@ -261,16 +241,15 @@ export async function fetchOutputByDate(companyId: number, days: number = 7): Pr
   }
 }
 
-export async function fetchEfficiencyByMachine(companyId: number): Promise<EfficiencyByMachine[]> {
+export async function fetchEfficiencyByMachine(): Promise<EfficiencyByMachine[]> {
   try {
     const data = await sql<EfficiencyByMachine[]>`
-      SELECT 
+      SELECT
         m.machine_code,
         AVG((pl.custom_data->>'efficiency')::numeric) as efficiency
       FROM productionlog pl
       JOIN machine m ON pl.machine_id = m.id
-      WHERE pl.company_id = ${companyId}
-        AND pl.log_date >= CURRENT_DATE - 7
+      WHERE pl.log_date >= CURRENT_DATE - 7
       GROUP BY m.machine_code
       ORDER BY efficiency DESC
     `;
@@ -281,10 +260,10 @@ export async function fetchEfficiencyByMachine(companyId: number): Promise<Effic
   }
 }
 
-export async function fetchDefectSummary(companyId: number): Promise<DefectSummary[]> {
+export async function fetchDefectSummary(): Promise<DefectSummary[]> {
   try {
     const data = await sql`
-      SELECT 
+      SELECT
         SUM(COALESCE((custom_data->>'defect_short_weft')::int, 0)) as short_weft,
         SUM(COALESCE((custom_data->>'defect_long_weft')::int, 0)) as long_weft,
         SUM(COALESCE((custom_data->>'defect_broken_warp')::int, 0)) as broken_warp,
@@ -293,8 +272,7 @@ export async function fetchDefectSummary(companyId: number): Promise<DefectSumma
         SUM(COALESCE((custom_data->>'defect_waste_edge')::int, 0)) as waste_edge,
         SUM(COALESCE((custom_data->>'defect_weft_storage')::int, 0)) as weft_storage
       FROM productionlog
-      WHERE company_id = ${companyId}
-        AND log_date >= CURRENT_DATE - 7
+      WHERE log_date >= CURRENT_DATE - 7
     `;
 
     return [
@@ -313,7 +291,7 @@ export async function fetchDefectSummary(companyId: number): Promise<DefectSumma
 }
 
 // ============ ROSTER ============
-export async function fetchRoster(companyId: number): Promise<RosterTable[]> {
+export async function fetchRoster(): Promise<RosterTable[]> {
   try {
     const data = await sql<RosterTable[]>`
       SELECT
@@ -326,7 +304,6 @@ export async function fetchRoster(companyId: number): Promise<RosterTable[]> {
         r.end_date
       FROM roster r
       JOIN users u ON r.user_id = u.id
-      WHERE r.company_id = ${companyId}
       ORDER BY r.shift ASC, u.name ASC
     `;
     return data;
@@ -337,15 +314,14 @@ export async function fetchRoster(companyId: number): Promise<RosterTable[]> {
 }
 
 // ============ AUDIT LOG ============
-export async function fetchAuditLogs(companyId: number, limit: number = 50) {
+export async function fetchAuditLogs(limit: number = 50) {
   try {
     const data = await sql`
-      SELECT 
+      SELECT
         al.*,
         u.name as user_name
       FROM auditlog al
       LEFT JOIN users u ON al.user_id = u.id
-      WHERE al.company_id = ${companyId}
       ORDER BY al.created_at DESC
       LIMIT ${limit}
     `;
@@ -359,18 +335,16 @@ export async function fetchAuditLogs(companyId: number, limit: number = 50) {
 // ============ PAGINATION HELPER ============
 const ITEMS_PER_PAGE = 10;
 
-export async function fetchProductionLogsPages(companyId: number, query: string): Promise<number> {
+export async function fetchProductionLogsPages(query: string): Promise<number> {
   try {
     const data = await sql`
       SELECT COUNT(*)
       FROM productionlog pl
       JOIN machine m ON pl.machine_id = m.id
-      WHERE pl.company_id = ${companyId}
-        AND (
-          m.machine_code ILIKE ${`%${query}%`} OR
-          pl.shift ILIKE ${`%${query}%`} OR
-          pl.log_date::text ILIKE ${`%${query}%`}
-        )
+      WHERE
+        m.machine_code ILIKE ${`%${query}%`} OR
+        pl.shift ILIKE ${`%${query}%`} OR
+        pl.log_date::text ILIKE ${`%${query}%`}
     `;
     const totalPages = Math.ceil(Number(data[0].count) / ITEMS_PER_PAGE);
     return totalPages;
@@ -381,7 +355,6 @@ export async function fetchProductionLogsPages(companyId: number, query: string)
 }
 
 export async function fetchFilteredProductionLogs(
-  companyId: number,
   query: string,
   currentPage: number
 ): Promise<ProductionLogTable[]> {
@@ -389,7 +362,7 @@ export async function fetchFilteredProductionLogs(
 
   try {
     const data = await sql<ProductionLogTable[]>`
-      SELECT 
+      SELECT
         pl.id,
         m.machine_code,
         m.machine_name,
@@ -407,12 +380,10 @@ export async function fetchFilteredProductionLogs(
       FROM productionlog pl
       JOIN machine m ON pl.machine_id = m.id
       LEFT JOIN users u ON pl.uploaded_by = u.id
-      WHERE pl.company_id = ${companyId}
-        AND (
-          m.machine_code ILIKE ${`%${query}%`} OR
-          pl.shift ILIKE ${`%${query}%`} OR
-          pl.log_date::text ILIKE ${`%${query}%`}
-        )
+      WHERE
+        m.machine_code ILIKE ${`%${query}%`} OR
+        pl.shift ILIKE ${`%${query}%`} OR
+        pl.log_date::text ILIKE ${`%${query}%`}
       ORDER BY pl.log_date DESC, pl.log_time DESC
       LIMIT ${ITEMS_PER_PAGE} OFFSET ${offset}
     `;
