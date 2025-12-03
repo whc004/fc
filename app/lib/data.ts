@@ -316,20 +316,18 @@ export async function fetchDefectSummary(companyId: number): Promise<DefectSumma
 export async function fetchRoster(companyId: number): Promise<RosterTable[]> {
   try {
     const data = await sql<RosterTable[]>`
-      SELECT 
+      SELECT
         r.id,
         u.name as user_name,
-        m.machine_code,
-        m.machine_name,
+        r.machine_codes,
         r.shift,
         r.position,
         r.start_date,
         r.end_date
       FROM roster r
       JOIN users u ON r.user_id = u.id
-      JOIN machine m ON r.machine_id = m.id
       WHERE r.company_id = ${companyId}
-      ORDER BY m.machine_code ASC, r.shift ASC
+      ORDER BY r.shift ASC, u.name ASC
     `;
     return data;
   } catch (error) {

@@ -1,24 +1,13 @@
 // app/lib/definitions.ts
-// Type definitions for FactorySight - Factory Productivity System
+// Type definitions for FactorySight - Multi-Tenant Database
 
 // ============ COMPANY ============
 export type Company = {
   id: number;
-  company_code: string;      // "ZZJ-001" (for login)
-  company_name: string;      // "zzj公司"
-  region: string;            // "cn-east"
-  log_template: LogTemplate;
+  company_code: string;
+  company_name: string;
+  is_active: boolean;
   created_at: string;
-};
-
-export type LogTemplate = {
-  fields: FieldDefinition[];
-};
-
-export type FieldDefinition = {
-  name: string;
-  label: string;
-  type: 'text' | 'number';
 };
 
 // ============ USER ============
@@ -29,6 +18,7 @@ export type User = {
   password: string;
   name: string;
   role: 'STAR' | 'OTHER';
+  team_type: 'operator' | 'maintenance';
   permissions: UserPermissions;
   language: 'en' | 'zh';
   is_active: boolean;
@@ -50,9 +40,11 @@ export type UserPermissions = {
 export type Machine = {
   id: number;
   company_id: number;
-  machine_code: string;      // "0301"
+  machine_code: string;      // "301"
   machine_name: string;      // "喷气机台 301"
   status: 'active' | 'maintenance' | 'offline';
+  alert_status: 'none' | 'blue_light' | 'red_light';
+  alert_time: string | null;
   created_at: string;
 };
 
@@ -62,7 +54,7 @@ export type ProductionLog = {
   company_id: number;
   machine_id: number;
   log_date: string;          // "2025-10-17"
-  log_time: string;          // "08:00"
+  log_time: string | null;   // "08:00"
   shift: string;             // "A" / "B" / "C"
   custom_data: ProductionData;
   uploaded_by: number;
@@ -89,9 +81,9 @@ export type Roster = {
   id: number;
   company_id: number;
   user_id: number;
-  machine_id: number;
   shift: 'A' | 'B' | 'C';
   position: string;
+  machine_codes: string[];   // Array of machine codes ["301", "302", "303"]
   start_date: string;
   end_date: string | null;
   created_at: string;
@@ -105,7 +97,7 @@ export type AuditLog = {
   user_id: number;
   action: 'UPLOAD_CSV' | 'UPDATE_USER' | 'DELETE' | 'UPDATE_PASSWORD' | 'UPDATE_ROSTER' | 'CREATE_ROSTER';
   table_name: string;
-  record_id: number;
+  record_id: number | null;
   old_value: Record<string, any> | null;
   new_value: Record<string, any> | null;
   created_at: string;
@@ -119,7 +111,7 @@ export type ProductionLogTable = {
   machine_code: string;
   machine_name: string;
   log_date: string;
-  log_time: string;
+  log_time: string | null;
   shift: string;
   output: number;
   efficiency: number;
@@ -130,8 +122,7 @@ export type ProductionLogTable = {
 export type RosterTable = {
   id: number;
   user_name: string;
-  machine_code: string;
-  machine_name: string;
+  machine_codes: string[];  // Array of machine codes
   shift: string;
   position: string;
   start_date: string;
@@ -143,8 +134,19 @@ export type MachineTable = {
   machine_code: string;
   machine_name: string;
   status: string;
+  alert_status: string;
+  alert_time: string | null;
   total_output: number;
   avg_efficiency: number;
+};
+
+export type UserTable = {
+  id: number;
+  account_number: string;
+  name: string;
+  role: string;
+  is_active: boolean;
+  created_at: string;
 };
 
 // ============ DASHBOARD CARDS ============
@@ -154,7 +156,7 @@ export type DashboardCardData = {
   todayOutput: number;
   avgEfficiency: number;
   totalDefects: number;
-  lowEfficiencyMachines: number;  // machines with efficiency < 50%
+  lowEfficiencyMachines: number;
 };
 
 // ============ CHART DATA ============
