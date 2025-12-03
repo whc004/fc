@@ -11,7 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { Button } from './button';
 
-export default function LoginForm({ companyCode }: { companyCode: string }) {
+export default function LoginForm() {
   const [errorMessage, formAction, isPending] = useActionState(
     authenticate,
     undefined,
@@ -19,8 +19,6 @@ export default function LoginForm({ companyCode }: { companyCode: string }) {
 
   return (
     <form action={formAction} className="space-y-4">
-      {/* Hidden company code field */}
-      <input type="hidden" name="companyCode" value={companyCode} />
 
       {/* Account Number */}
       <div>

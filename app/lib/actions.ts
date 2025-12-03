@@ -43,7 +43,6 @@ export type UploadState = {
 };
 
 export async function uploadProductionCSV(
-  companyId: number,
   uploadedBy: number,
   prevState: UploadState,
   formData: FormData
@@ -129,8 +128,8 @@ export async function uploadProductionCSV(
 
       // Get machine ID
       const machine = await sql`
-        SELECT id FROM machine 
-        WHERE company_id = ${companyId} AND machine_code = ${machineCode}
+        SELECT id FROM machine
+        WHERE machine_code = ${machineCode}
       `;
 
       if (machine.length === 0) {

@@ -10,7 +10,6 @@ const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
 type User = {
   id: number;
-  company_id: number;
   account_number: string;
   password: string;
   name: string;
@@ -58,7 +57,6 @@ export const { auth, signIn, signOut } = NextAuth({
               id: String(user.id),
               name: user.name,
               email: user.account_number, // NextAuth requires email, we use account_number
-              companyId: user.company_id,
               role: user.role,
               permissions: user.permissions,
               language: user.language,
@@ -74,7 +72,6 @@ export const { auth, signIn, signOut } = NextAuth({
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.companyId = (user as any).companyId;
         token.role = (user as any).role;
         token.permissions = (user as any).permissions;
         token.language = (user as any).language;
@@ -84,7 +81,6 @@ export const { auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       if (session.user) {
         (session.user as any).id = token.sub;
-        (session.user as any).companyId = token.companyId;
         (session.user as any).role = token.role;
         (session.user as any).permissions = token.permissions;
         (session.user as any).language = token.language;
