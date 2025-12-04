@@ -169,9 +169,19 @@ export async function fetchProductionLogsByDate(date: string) {
 }
 
 // ============ DASHBOARD DATA ============
-export async function fetchDashboardCardData(): Promise<DashboardCardData> {
+export async function fetchDashboardCardData(period: 'today' | 'week' | 'month' = 'today'): Promise<DashboardCardData> {
   try {
     const today = new Date().toISOString().split('T')[0];
+
+    // Calculate date range based on period
+    let dateCondition = '';
+    if (period === 'today') {
+      dateCondition = `log_date = '${today}'`;
+    } else if (period === 'week') {
+      dateCondition = `log_date >= CURRENT_DATE - INTERVAL '7 days'`;
+    } else if (period === 'month') {
+      dateCondition = `log_date >= CURRENT_DATE - INTERVAL '30 days'`;
+    }
 
     // Total and active machines
     const machineData = await sql`
@@ -181,8 +191,8 @@ export async function fetchDashboardCardData(): Promise<DashboardCardData> {
       FROM machine
     `;
 
-    // Today's production stats
-    const productionData = await sql`
+    // Production stats for selected period
+    const productionData = await sql.unsafe(`
       SELECT
         COALESCE(SUM((custom_data->>'output')::numeric), 0) as total_output,
         COALESCE(AVG((custom_data->>'efficiency')::numeric), 0) as avg_efficiency,
@@ -196,25 +206,38 @@ export async function fetchDashboardCardData(): Promise<DashboardCardData> {
           COALESCE((custom_data->>'defect_weft_storage')::int, 0)
         ), 0) as total_defects
       FROM productionlog
-      WHERE log_date = ${today}
-    `;
+      WHERE ${dateCondition}
+    `);
 
-    // Low efficiency count (machines with avg efficiency < 50%)
-    const lowEfficiencyData = await sql`
+    // Machines with production in the selected period (working machines)
+    const workingMachinesData = await sql.unsafe(`
       SELECT COUNT(DISTINCT machine_id) as count
       FROM productionlog
-      WHERE log_date = ${today}
+      WHERE ${dateCondition}
+    `);
+
+    // Low efficiency count (machines with avg efficiency < 50%)
+    const lowEfficiencyData = await sql.unsafe(`
+      SELECT COUNT(DISTINCT machine_id) as count
+      FROM productionlog
+      WHERE ${dateCondition}
         AND (custom_data->>'efficiency')::numeric < 50
         AND (custom_data->>'efficiency')::numeric > 0
-    `;
+    `);
+
+    const totalMachines = Number(machineData[0].total) || 0;
+    const workingMachines = Number(workingMachinesData[0].count) || 0;
+    const idleMachines = totalMachines - workingMachines;
 
     return {
-      totalMachines: Number(machineData[0].total) || 0,
+      totalMachines,
       activeMachines: Number(machineData[0].active) || 0,
       todayOutput: Number(productionData[0].total_output) || 0,
       avgEfficiency: Number(productionData[0].avg_efficiency) || 0,
       totalDefects: Number(productionData[0].total_defects) || 0,
       lowEfficiencyMachines: Number(lowEfficiencyData[0].count) || 0,
+      workingMachines,
+      idleMachines,
     };
   } catch (error) {
     console.error('Database Error:', error);

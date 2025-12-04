@@ -1,20 +1,14 @@
 'use client';
 
-import { useState } from 'react';
 import { GlobeAltIcon } from '@heroicons/react/24/outline';
-import { content, type Language } from '@/app/lib/content';
+import { useLanguage } from '@/app/lib/language-context';
+import type { Language } from '@/app/lib/content';
 
 export default function LanguageSwitcher() {
-  const [lang, setLang] = useState<Language>('zh');
-  const t = content[lang];
+  const { language, setLanguage, t } = useLanguage();
 
   const handleLanguageChange = (newLang: Language) => {
-    setLang(newLang);
-    // Store in localStorage
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('language', newLang);
-      window.location.reload(); // Reload to apply language change
-    }
+    setLanguage(newLang);
   };
 
   return (
@@ -24,22 +18,22 @@ export default function LanguageSwitcher() {
         <button
           onClick={() => handleLanguageChange('zh')}
           className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-            lang === 'zh'
+            language === 'zh'
               ? 'bg-blue-600 text-white'
               : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
-          中文
+          {t.common.langNameZh}
         </button>
         <button
           onClick={() => handleLanguageChange('en')}
           className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
-            lang === 'en'
+            language === 'en'
               ? 'bg-blue-600 text-white'
               : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
         >
-          English
+          {t.common.langNameEn}
         </button>
       </div>
     </div>

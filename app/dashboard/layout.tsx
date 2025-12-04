@@ -16,12 +16,13 @@ export default async function DashboardLayout({
   }
 
   const role = (session.user as any)?.role || 'OTHER';
+  const permissions = (session.user as any)?.permissions || {};
 
   return (
     <div className="flex h-screen bg-gray-50">
       {/* Left Sidebar */}
       <div className="w-64 bg-white border-r border-gray-200">
-        <SideNav user={session.user} role={role} />
+        <SideNav user={session.user} role={role} permissions={permissions} />
       </div>
 
       {/* Main Content Area */}

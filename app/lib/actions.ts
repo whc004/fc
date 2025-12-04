@@ -157,8 +157,8 @@ export async function uploadProductionCSV(
       // Insert into database
       try {
         await sql`
-          INSERT INTO productionlog (company_id, machine_id, log_date, log_time, shift, custom_data, uploaded_by)
-          VALUES (${companyId}, ${machineId}, ${logDate}, ${logTime}, ${shift}, ${JSON.stringify(customData)}, ${uploadedBy})
+          INSERT INTO productionlog (machine_id, log_date, log_time, shift, custom_data, uploaded_by)
+          VALUES (${machineId}, ${logDate}, ${logTime}, ${shift}, ${JSON.stringify(customData)}, ${uploadedBy})
         `;
         rowsInserted++;
       } catch (err) {
@@ -168,8 +168,8 @@ export async function uploadProductionCSV(
 
     // Log the upload action
     await sql`
-      INSERT INTO auditlog (company_id, user_id, action, table_name, new_value)
-      VALUES (${companyId}, ${uploadedBy}, 'UPLOAD_CSV', 'productionlog', ${JSON.stringify({ rows_inserted: rowsInserted, file_name: file.name })})
+      INSERT INTO auditlog (user_id, action, table_name, new_value)
+      VALUES (${uploadedBy}, 'UPLOAD_CSV', 'productionlog', ${JSON.stringify({ rows_inserted: rowsInserted, file_name: file.name })})
     `;
 
     revalidatePath('/dashboard/production');
@@ -217,7 +217,6 @@ export type RosterState = {
 };
 
 export async function createRoster(
-  companyId: number,
   updatedBy: number,
   prevState: RosterState,
   formData: FormData
@@ -242,14 +241,14 @@ export async function createRoster(
 
   try {
     await sql`
-      INSERT INTO roster (company_id, user_id, machine_id, shift, position, start_date, end_date, updated_by)
-      VALUES (${companyId}, ${userId}, ${machineId}, ${shift}, ${position}, ${startDate}, ${endDate || null}, ${updatedBy})
+      INSERT INTO roster (user_id, machine_id, shift, position, start_date, end_date, updated_by)
+      VALUES (${userId}, ${machineId}, ${shift}, ${position}, ${startDate}, ${endDate || null}, ${updatedBy})
     `;
 
     // Log the action
     await sql`
-      INSERT INTO auditlog (company_id, user_id, action, table_name, new_value)
-      VALUES (${companyId}, ${updatedBy}, 'CREATE_ROSTER', 'roster', ${JSON.stringify({ userId, machineId, shift, position })})
+      INSERT INTO auditlog (user_id, action, table_name, new_value)
+      VALUES (${updatedBy}, 'CREATE_ROSTER', 'roster', ${JSON.stringify({ userId, machineId, shift, position })})
     `;
   } catch (error) {
     return { message: 'Database Error: Failed to create roster.' };
@@ -261,7 +260,6 @@ export async function createRoster(
 
 export async function updateRoster(
   id: number,
-  companyId: number,
   updatedBy: number,
   prevState: RosterState,
   formData: FormData
@@ -290,7 +288,7 @@ export async function updateRoster(
 
     await sql`
       UPDATE roster
-      SET user_id = ${userId}, machine_id = ${machineId}, shift = ${shift}, 
+      SET user_id = ${userId}, machine_id = ${machineId}, shift = ${shift},
           position = ${position}, start_date = ${startDate}, end_date = ${endDate || null},
           updated_by = ${updatedBy}
       WHERE id = ${id}
@@ -298,8 +296,8 @@ export async function updateRoster(
 
     // Log the action
     await sql`
-      INSERT INTO auditlog (company_id, user_id, action, table_name, record_id, old_value, new_value)
-      VALUES (${companyId}, ${updatedBy}, 'UPDATE_ROSTER', 'roster', ${id}, 
+      INSERT INTO auditlog (user_id, action, table_name, record_id, old_value, new_value)
+      VALUES (${updatedBy}, 'UPDATE_ROSTER', 'roster', ${id},
               ${JSON.stringify(oldRoster[0])}, ${JSON.stringify({ userId, machineId, shift, position })})
     `;
   } catch (error) {
@@ -310,7 +308,7 @@ export async function updateRoster(
   redirect('/dashboard/roster');
 }
 
-export async function deleteRoster(id: number, companyId: number, deletedBy: number) {
+export async function deleteRoster(id: number, deletedBy: number) {
   try {
     // Get old value for audit
     const oldRoster = await sql`SELECT * FROM roster WHERE id = ${id}`;
@@ -319,8 +317,8 @@ export async function deleteRoster(id: number, companyId: number, deletedBy: num
 
     // Log the action
     await sql`
-      INSERT INTO auditlog (company_id, user_id, action, table_name, record_id, old_value)
-      VALUES (${companyId}, ${deletedBy}, 'DELETE', 'roster', ${id}, ${JSON.stringify(oldRoster[0])})
+      INSERT INTO auditlog (user_id, action, table_name, record_id, old_value)
+      VALUES (${deletedBy}, 'DELETE', 'roster', ${id}, ${JSON.stringify(oldRoster[0])})
     `;
   } catch (error) {
     throw new Error('Database Error: Failed to delete roster.');
@@ -349,7 +347,6 @@ export type UserState = {
 };
 
 export async function createUser(
-  companyId: number,
   createdBy: number,
   permissions: Record<string, boolean>,
   prevState: UserState,
@@ -378,14 +375,14 @@ export async function createUser(
     const hashedPassword = await bcrypt.hash(password, 10);
 
     await sql`
-      INSERT INTO users (company_id, account_number, password, name, role, permissions, language, created_by)
-      VALUES (${companyId}, ${accountNumber}, ${hashedPassword}, ${name}, ${role}, ${JSON.stringify(permissions)}, ${language}, ${createdBy})
+      INSERT INTO users (account_number, password, name, role, permissions, language, created_by)
+      VALUES (${accountNumber}, ${hashedPassword}, ${name}, ${role}, ${JSON.stringify(permissions)}, ${language}, ${createdBy})
     `;
 
     // Log the action
     await sql`
-      INSERT INTO auditlog (company_id, user_id, action, table_name, new_value)
-      VALUES (${companyId}, ${createdBy}, 'UPDATE_USER', 'users', ${JSON.stringify({ accountNumber, name, role })})
+      INSERT INTO auditlog (user_id, action, table_name, new_value)
+      VALUES (${createdBy}, 'UPDATE_USER', 'users', ${JSON.stringify({ accountNumber, name, role })})
     `;
   } catch (error: any) {
     if (error.code === '23505') { // Unique violation
@@ -400,7 +397,6 @@ export async function createUser(
 
 export async function updateUserPassword(
   userId: number,
-  companyId: number,
   updatedBy: number,
   newPassword: string
 ) {
@@ -414,8 +410,8 @@ export async function updateUserPassword(
 
     // Log the action
     await sql`
-      INSERT INTO auditlog (company_id, user_id, action, table_name, record_id)
-      VALUES (${companyId}, ${updatedBy}, 'UPDATE_PASSWORD', 'users', ${userId})
+      INSERT INTO auditlog (user_id, action, table_name, record_id)
+      VALUES (${updatedBy}, 'UPDATE_PASSWORD', 'users', ${userId})
     `;
 
     return { success: true };
@@ -424,7 +420,7 @@ export async function updateUserPassword(
   }
 }
 
-export async function toggleUserActive(userId: number, companyId: number, updatedBy: number) {
+export async function toggleUserActive(userId: number, updatedBy: number) {
   try {
     await sql`
       UPDATE users SET is_active = NOT is_active WHERE id = ${userId}
@@ -432,13 +428,41 @@ export async function toggleUserActive(userId: number, companyId: number, update
 
     // Log the action
     await sql`
-      INSERT INTO auditlog (company_id, user_id, action, table_name, record_id)
-      VALUES (${companyId}, ${updatedBy}, 'UPDATE_USER', 'users', ${userId})
+      INSERT INTO auditlog (user_id, action, table_name, record_id)
+      VALUES (${updatedBy}, 'UPDATE_USER', 'users', ${userId})
     `;
 
     revalidatePath('/dashboard/users');
     return { success: true };
   } catch (error) {
     return { success: false, message: 'Failed to toggle user status.' };
+  }
+}
+
+export async function updateUserPermissions(
+  userId: number,
+  updatedBy: number,
+  permissions: Record<string, boolean>
+) {
+  try {
+    // Get old permissions for audit
+    const oldUser = await sql`SELECT permissions FROM users WHERE id = ${userId}`;
+
+    await sql`
+      UPDATE users SET permissions = ${JSON.stringify(permissions)} WHERE id = ${userId}
+    `;
+
+    // Log the action
+    await sql`
+      INSERT INTO auditlog (user_id, action, table_name, record_id, old_value, new_value)
+      VALUES (${updatedBy}, 'UPDATE_USER', 'users', ${userId},
+              ${JSON.stringify(oldUser[0]?.permissions)}, ${JSON.stringify(permissions)})
+    `;
+
+    revalidatePath('/dashboard/users');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to update permissions:', error);
+    return { success: false, message: 'Failed to update permissions.' };
   }
 }

@@ -154,6 +154,8 @@ export type DashboardCardData = {
   avgEfficiency: number;
   totalDefects: number;
   lowEfficiencyMachines: number;
+  workingMachines: number;
+  idleMachines: number;
 };
 
 // ============ CHART DATA ============

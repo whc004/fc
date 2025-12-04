@@ -63,6 +63,7 @@ export const content = {
       machines: "Machines",
       roster: "Worker Roster",
       upload: "Upload Data",
+      reports: "Reports",
       users: "User Management",
       audit: "Audit Logs",
       settings: "Settings",
@@ -79,6 +80,10 @@ export const content = {
         avgEfficiency: "Avg Efficiency",
         totalDefects: "Total Defects",
         lowEfficiency: "Low Efficiency Alerts",
+        machinesWorking: "Machines Working",
+        machinesIdle: "Machines Idle",
+        idleMachines: "Idle Machines",
+        workingMachines: "Working Machines",
       },
       charts: {
         outputTrend: "Output Trend (Last 7 Days)",
@@ -87,6 +92,12 @@ export const content = {
       },
       recentLogs: "Recent Production Logs",
       viewAll: "View All",
+      timePeriod: {
+        label: "Time Period",
+        today: "Today",
+        week: "This Week",
+        month: "This Month",
+      },
     },
 
     // ============ PRODUCTION LOGS ============
@@ -311,6 +322,7 @@ export const content = {
       machines: "机台管理",
       roster: "排班管理",
       upload: "上传数据",
+      reports: "报表分析",
       users: "用户管理",
       audit: "审计日志",
       settings: "设置",
@@ -327,6 +339,10 @@ export const content = {
         avgEfficiency: "平均效率",
         totalDefects: "总缺陷数",
         lowEfficiency: "低效率警报",
+        machinesWorking: "工作中机台",
+        machinesIdle: "闲置机台",
+        idleMachines: "闲置机台",
+        workingMachines: "工作中机台",
       },
       charts: {
         outputTrend: "产量趋势（最近7天）",
@@ -335,6 +351,12 @@ export const content = {
       },
       recentLogs: "最近生产记录",
       viewAll: "查看全部",
+      timePeriod: {
+        label: "时间段",
+        today: "今天",
+        week: "本周",
+        month: "本月",
+      },
     },
 
     // ============ 生产记录 ============

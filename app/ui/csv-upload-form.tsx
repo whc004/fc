@@ -3,20 +3,24 @@
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  ArrowUpTrayIcon, 
+import {
+  ArrowUpTrayIcon,
   DocumentTextIcon,
   CheckCircleIcon,
-  XCircleIcon 
+  XCircleIcon
 } from '@heroicons/react/24/outline';
+import { content, Language } from '@/app/lib/content';
 
-export default function CSVUploadForm({ 
-  companyId, 
-  userId 
-}: { 
-  companyId: number; 
+export default function CSVUploadForm({
+  companyId,
+  userId,
+  language = 'zh'
+}: {
+  companyId: number;
   userId: number;
+  language?: Language;
 }) {
+  const t = content[language];
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -76,7 +80,7 @@ export default function CSVUploadForm({
     } catch (error) {
       setResult({
         success: false,
-        message: 'Upload failed. Please try again.',
+        message: language === 'zh' ? '上传失败，请重试。' : 'Upload failed. Please try again.',
       });
     } finally {
       setUploading(false);
@@ -126,17 +130,17 @@ export default function CSVUploadForm({
               }}
               className="mt-3 text-sm text-red-600 hover:underline"
             >
-              Remove file
+              {language === 'zh' ? '移除文件' : 'Remove file'}
             </button>
           </div>
         ) : (
           <div className="flex flex-col items-center">
             <ArrowUpTrayIcon className="w-12 h-12 text-gray-400 mb-3" />
             <p className="font-medium text-gray-900">
-              Drop your CSV file here
+              {t.upload.dragDrop}
             </p>
             <p className="text-sm text-gray-500 mt-1">
-              or click to browse
+              {t.upload.or} {t.upload.browse.toLowerCase()}
             </p>
           </div>
         )}
@@ -158,7 +162,9 @@ export default function CSVUploadForm({
             </p>
             {result.rowsInserted !== undefined && (
               <p className="text-sm text-green-600 mt-1">
-                {result.rowsInserted} rows imported successfully
+                {language === 'zh'
+                  ? `成功导入 ${result.rowsInserted} 行数据`
+                  : `${result.rowsInserted} rows imported successfully`}
               </p>
             )}
           </div>
@@ -184,12 +190,12 @@ export default function CSVUploadForm({
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
             </svg>
-            Uploading...
+            {t.upload.uploading}
           </>
         ) : (
           <>
             <ArrowUpTrayIcon className="w-5 h-5" />
-            Upload CSV 上传
+            {t.upload.uploadButton}
           </>
         )}
       </button>

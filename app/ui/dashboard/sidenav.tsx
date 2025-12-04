@@ -12,37 +12,54 @@ import {
   Cog6ToothIcon,
   ChartBarIcon,
   BuildingOfficeIcon,
-  ArrowRightOnRectangleIcon
+  ArrowRightStartOnRectangleIcon
 } from '@heroicons/react/24/outline';
 import { lusitana } from '@/app/ui/fonts';
 import { signOut } from 'next-auth/react';
+import { useLanguage } from '@/app/lib/language-context';
 
 interface NavLink {
-  name: string;
-  nameCn: string;
+  key: string;
   href: string;
   icon: any;
   roles?: string[];
+  permission?: string;
 }
 
 const links: NavLink[] = [
-  { name: 'Dashboard', nameCn: '仪表板', href: '/dashboard', icon: HomeIcon },
-  { name: 'Production', nameCn: '生产记录', href: '/dashboard/production', icon: DocumentTextIcon },
-  { name: 'Machines', nameCn: '机台管理', href: '/dashboard/machines', icon: CpuChipIcon },
-  { name: 'Upload CSV', nameCn: '上传数据', href: '/dashboard/upload', icon: ArrowUpTrayIcon },
-  { name: 'Reports', nameCn: '报表分析', href: '/dashboard/reports', icon: ChartBarIcon },
-  { name: 'Users', nameCn: '用户管理', href: '/dashboard/users', icon: UsersIcon, roles: ['STAR'] },
-  { name: 'Settings', nameCn: '系统设置', href: '/dashboard/settings', icon: Cog6ToothIcon },
+  { key: 'dashboard', href: '/dashboard', icon: HomeIcon },
+  { key: 'production', href: '/dashboard/production', icon: DocumentTextIcon },
+  { key: 'machines', href: '/dashboard/machines', icon: CpuChipIcon },
+  { key: 'upload', href: '/dashboard/upload', icon: ArrowUpTrayIcon, permission: 'can_upload_data' },
+  { key: 'reports', href: '/dashboard/reports', icon: ChartBarIcon },
+  { key: 'users', href: '/dashboard/users', icon: UsersIcon, roles: ['STAR'], permission: 'can_manage_users' },
+  { key: 'settings', href: '/dashboard/settings', icon: Cog6ToothIcon },
 ];
 
-export default function SideNav({ user, role }: { user: any; role: string }) {
+export default function SideNav({ user, role, permissions }: { user: any; role: string; permissions: Record<string, boolean> }) {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const companyName = process.env.NEXT_PUBLIC_APP_NAME || 'FactorySight';
 
-  // Filter links based on role
+  // Filter links based on role and permissions
   const visibleLinks = links.filter(link => {
-    if (!link.roles) return true;
-    return link.roles.includes(role);
+    // Check role requirement
+    if (link.roles && !link.roles.includes(role)) {
+      // If role doesn't match, check if user has required permission
+      if (!link.permission || !permissions[link.permission]) {
+        return false;
+      }
+    }
+
+    // Check permission requirement
+    if (link.permission && !permissions[link.permission]) {
+      // Permission required but user doesn't have it, check if user has STAR role
+      if (role !== 'STAR') {
+        return false;
+      }
+    }
+
+    return true;
   });
 
   return (
@@ -57,7 +74,7 @@ export default function SideNav({ user, role }: { user: any; role: string }) {
             <h1 className={`${lusitana.className} text-lg font-bold text-gray-900`}>
               {companyName}
             </h1>
-            <p className="text-xs text-gray-500">工厂管理系统</p>
+            <p className="text-xs text-gray-500">{t.login.subtitle}</p>
           </div>
         </Link>
       </div>
@@ -71,7 +88,7 @@ export default function SideNav({ user, role }: { user: any; role: string }) {
 
           return (
             <Link
-              key={link.name}
+              key={link.key}
               href={link.href}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                 isActive
@@ -80,10 +97,7 @@ export default function SideNav({ user, role }: { user: any; role: string }) {
               }`}
             >
               <LinkIcon className="w-5 h-5" />
-              <div className="flex flex-col">
-                <span className="text-sm">{link.name}</span>
-                <span className="text-xs text-gray-500">{link.nameCn}</span>
-              </div>
+              <span className="text-sm">{t.nav[link.key as keyof typeof t.nav]}</span>
             </Link>
           );
         })}
@@ -102,7 +116,7 @@ export default function SideNav({ user, role }: { user: any; role: string }) {
               {user?.name || 'User'}
             </p>
             <p className="text-xs text-gray-500 truncate">
-              {role === 'STAR' ? 'Administrator 管理员' : 'Employee 员工'}
+              {role === 'STAR' ? t.users.roles.STAR : t.users.roles.OTHER}
             </p>
           </div>
         </div>
@@ -110,8 +124,8 @@ export default function SideNav({ user, role }: { user: any; role: string }) {
           onClick={() => signOut({ callbackUrl: '/login' })}
           className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
         >
-          <ArrowRightOnRectangleIcon className="w-5 h-5" />
-          <span>Logout 退出</span>
+          <ArrowRightStartOnRectangleIcon className="w-5 h-5" />
+          <span>{t.common.logout}</span>
         </button>
       </div>
     </div>

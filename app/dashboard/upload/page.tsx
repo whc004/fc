@@ -4,39 +4,42 @@
 import { auth } from '@/auth';
 import { lusitana } from '@/app/ui/fonts';
 import CSVUploadForm from '@/app/ui/csv-upload-form';
+import { content } from '@/app/lib/content';
 
 export default async function UploadPage() {
   const session = await auth();
   const companyId = (session?.user as any)?.companyId || 1;
   const userId = Number((session?.user as any)?.id) || 1;
+  const language = (session?.user as any)?.language || 'zh';
+  const t = content[language];
 
   return (
     <main className="p-6">
       <div className="mb-8">
         <h1 className={`${lusitana.className} text-2xl font-bold text-gray-900`}>
-          Upload Production Data 上传生产数据
+          {t.upload.title}
         </h1>
         <p className="text-gray-500 mt-1">
-          Upload your CSV file to import production logs
+          {t.upload.subtitle}
         </p>
       </div>
 
       <div className="max-w-2xl">
-        <CSVUploadForm companyId={companyId} userId={userId} />
+        <CSVUploadForm companyId={companyId} userId={userId} language={language} />
 
         {/* CSV Format Guide */}
         <div className="mt-8 bg-gray-50 rounded-xl p-6">
-          <h3 className="font-semibold text-gray-900 mb-4">CSV Format Guide 格式说明</h3>
+          <h3 className="font-semibold text-gray-900 mb-4">{t.upload.format}</h3>
           <p className="text-sm text-gray-600 mb-4">
-            Your CSV file should include the following columns:
+            {t.upload.headers}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-100">
                 <tr>
-                  <th className="px-3 py-2 text-left">Column 列名</th>
-                  <th className="px-3 py-2 text-left">Example 示例</th>
-                  <th className="px-3 py-2 text-left">Required 必填</th>
+                  <th className="px-3 py-2 text-left">{language === 'zh' ? '列名' : 'Column'}</th>
+                  <th className="px-3 py-2 text-left">{language === 'zh' ? '示例' : 'Example'}</th>
+                  <th className="px-3 py-2 text-left">{language === 'zh' ? '必填' : 'Required'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">

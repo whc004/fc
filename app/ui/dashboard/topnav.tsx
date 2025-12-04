@@ -2,16 +2,19 @@
 
 import { BellIcon } from '@heroicons/react/24/outline';
 import LanguageSwitcher from '@/app/ui/language-switcher';
+import { useLanguage } from '@/app/lib/language-context';
 
 export default function TopNav({ user }: { user: any }) {
+  const { t } = useLanguage();
+
   return (
     <header className="h-16 bg-white border-b border-gray-200 px-6 flex items-center justify-between">
       <div>
         <h2 className="text-lg font-semibold text-gray-900">
-          Welcome back, {user?.name || 'User'} 👋
+          {t.dashboard.title} 👋
         </h2>
         <p className="text-sm text-gray-500">
-          Here's what's happening with your factory today.
+          {t.dashboard.subtitle}
         </p>
       </div>
 
