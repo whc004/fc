@@ -1,6 +1,6 @@
 // app/login/page.tsx
 import { Suspense } from 'react';
-import LoginFormWrapper from '@/app/ui/login-form-wrapper';
+import LoginForm from '@/app/ui/login-form';
 import LanguageSwitcher from '@/app/ui/language-switcher';
 import { BuildingOfficeIcon } from '@heroicons/react/24/outline';
 import { lusitana } from '@/app/ui/fonts';
@@ -36,7 +36,7 @@ export default function LoginPage() {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
             </div>
           }>
-            <LoginFormWrapper />
+            <LoginForm />
           </Suspense>
         </div>
 
