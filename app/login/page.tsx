@@ -1,6 +1,7 @@
 // app/login/page.tsx
 import { Suspense } from 'react';
 import LoginFormWrapper from '@/app/ui/login-form-wrapper';
+import LanguageSwitcher from '@/app/ui/language-switcher';
 import { BuildingOfficeIcon } from '@heroicons/react/24/outline';
 import { lusitana } from '@/app/ui/fonts';
 
@@ -9,6 +10,11 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-blue-50 to-gray-100 p-6">
+      {/* Language Switcher - Top Right */}
+      <div className="absolute top-6 right-6">
+        <LanguageSwitcher />
+      </div>
+
       <div className="w-full max-w-md">
         {/* Logo & Title */}
         <div className="flex flex-col items-center mb-8">

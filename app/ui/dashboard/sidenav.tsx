@@ -1,55 +1,118 @@
 // app/ui/dashboard/sidenav.tsx
-import Link from 'next/link';
-import NavLinks from '@/app/ui/dashboard/nav-links';
-import { PowerIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline';
-import { auth, signOut } from '@/auth';
+'use client';
 
-export default async function SideNav() {
-  const session = await auth();
-  const userName = session?.user?.name || 'User';
-  const role = (session?.user as any)?.role || 'OTHER';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+  HomeIcon,
+  DocumentTextIcon,
+  CpuChipIcon,
+  ArrowUpTrayIcon,
+  UsersIcon,
+  Cog6ToothIcon,
+  ChartBarIcon,
+  BuildingOfficeIcon,
+  ArrowRightOnRectangleIcon
+} from '@heroicons/react/24/outline';
+import { lusitana } from '@/app/ui/fonts';
+import { signOut } from 'next-auth/react';
+
+interface NavLink {
+  name: string;
+  nameCn: string;
+  href: string;
+  icon: any;
+  roles?: string[];
+}
+
+const links: NavLink[] = [
+  { name: 'Dashboard', nameCn: '仪表板', href: '/dashboard', icon: HomeIcon },
+  { name: 'Production', nameCn: '生产记录', href: '/dashboard/production', icon: DocumentTextIcon },
+  { name: 'Machines', nameCn: '机台管理', href: '/dashboard/machines', icon: CpuChipIcon },
+  { name: 'Upload CSV', nameCn: '上传数据', href: '/dashboard/upload', icon: ArrowUpTrayIcon },
+  { name: 'Reports', nameCn: '报表分析', href: '/dashboard/reports', icon: ChartBarIcon },
+  { name: 'Users', nameCn: '用户管理', href: '/dashboard/users', icon: UsersIcon, roles: ['STAR'] },
+  { name: 'Settings', nameCn: '系统设置', href: '/dashboard/settings', icon: Cog6ToothIcon },
+];
+
+export default function SideNav({ user, role }: { user: any; role: string }) {
+  const pathname = usePathname();
+  const companyName = process.env.NEXT_PUBLIC_APP_NAME || 'FactorySight';
+
+  // Filter links based on role
+  const visibleLinks = links.filter(link => {
+    if (!link.roles) return true;
+    return link.roles.includes(role);
+  });
 
   return (
-    <div className="flex h-full flex-col px-3 py-4 md:px-2">
-      {/* Logo */}
-      <Link
-        className="mb-2 flex h-20 items-end justify-start rounded-md bg-blue-600 p-4 md:h-40"
-        href="/dashboard"
-      >
-        <div className="w-full text-white">
-          <div className="flex items-center gap-2">
-            <BuildingOfficeIcon className="h-8 w-8" />
-            <span className="text-xl font-bold">FactorySight</span>
+    <div className="flex flex-col h-full bg-white">
+      {/* Logo Section */}
+      <div className="px-6 py-6 border-b border-gray-200">
+        <Link href="/dashboard" className="flex items-center gap-3">
+          <div className="flex items-center justify-center w-10 h-10 bg-blue-600 rounded-lg">
+            <BuildingOfficeIcon className="w-6 h-6 text-white" />
           </div>
-          <p className="text-sm text-blue-100 mt-2 hidden md:block">
-            工厂生产管理系统
-          </p>
-        </div>
-      </Link>
+          <div>
+            <h1 className={`${lusitana.className} text-lg font-bold text-gray-900`}>
+              {companyName}
+            </h1>
+            <p className="text-xs text-gray-500">工厂管理系统</p>
+          </div>
+        </Link>
+      </div>
 
       {/* Navigation Links */}
-      <div className="flex grow flex-row justify-between space-x-2 md:flex-col md:space-x-0 md:space-y-2">
-        <NavLinks role={role} />
-        <div className="hidden h-auto w-full grow rounded-md bg-gray-50 md:block"></div>
-        
-        {/* User Info */}
-        <div className="hidden md:block p-3 bg-gray-50 rounded-md mb-2">
-          <p className="text-sm font-medium text-gray-900">{userName}</p>
-          <p className="text-xs text-gray-500">{role === 'STAR' ? 'Administrator' : 'User'}</p>
-        </div>
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        {visibleLinks.map((link) => {
+          const LinkIcon = link.icon;
+          const isActive = pathname === link.href ||
+            (link.href !== '/dashboard' && pathname.startsWith(link.href));
 
-        {/* Sign Out */}
-        <form
-          action={async () => {
-            'use server';
-            await signOut();
-          }}
+          return (
+            <Link
+              key={link.name}
+              href={link.href}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
+                isActive
+                  ? 'bg-blue-50 text-blue-600 font-medium'
+                  : 'text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <LinkIcon className="w-5 h-5" />
+              <div className="flex flex-col">
+                <span className="text-sm">{link.name}</span>
+                <span className="text-xs text-gray-500">{link.nameCn}</span>
+              </div>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* User Section */}
+      <div className="border-t border-gray-200 p-4">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+            <span className="text-sm font-medium text-gray-600">
+              {user?.name?.charAt(0).toUpperCase() || 'U'}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-gray-900 truncate">
+              {user?.name || 'User'}
+            </p>
+            <p className="text-xs text-gray-500 truncate">
+              {role === 'STAR' ? 'Administrator 管理员' : 'Employee 员工'}
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={() => signOut({ callbackUrl: '/login' })}
+          className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
         >
-          <button className="flex h-[48px] w-full grow items-center justify-center gap-2 rounded-md bg-gray-50 p-3 text-sm font-medium hover:bg-red-50 hover:text-red-600 md:flex-none md:justify-start md:p-2 md:px-3">
-            <PowerIcon className="w-6" />
-            <div className="hidden md:block">Sign Out 登出</div>
-          </button>
-        </form>
+          <ArrowRightOnRectangleIcon className="w-5 h-5" />
+          <span>Logout 退出</span>
+        </button>
       </div>
     </div>
   );

@@ -2,7 +2,6 @@
 // Page 3: Dashboard Home
 
 import { Suspense } from 'react';
-import { auth } from '@/auth';
 import { fetchDashboardCardData, fetchProductionLogs } from '@/app/lib/data';
 import { 
   CpuChipIcon, 
@@ -51,8 +50,8 @@ function DashboardCard({
 }
 
 // Cards Wrapper
-async function DashboardCards({ companyId }: { companyId: number }) {
-  const data = await fetchDashboardCardData(companyId);
+async function DashboardCards() {
+  const data = await fetchDashboardCardData();
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -87,8 +86,8 @@ async function DashboardCards({ companyId }: { companyId: number }) {
 }
 
 // Recent Production Logs
-async function RecentProductionLogs({ companyId }: { companyId: number }) {
-  const logs = await fetchProductionLogs(companyId, 10);
+async function RecentProductionLogs() {
+  const logs = await fetchProductionLogs(10);
 
   if (logs.length === 0) {
     return (
@@ -203,32 +202,18 @@ function TableSkeleton() {
 
 // Main Dashboard Page
 export default async function DashboardPage() {
-  const session = await auth();
-  const companyId = (session?.user as any)?.companyId || 1;
-  const userName = session?.user?.name || 'User';
-
   return (
     <main className="p-6">
-      {/* Welcome Header */}
-      <div className="mb-8">
-        <h1 className={`${lusitana.className} text-2xl font-bold text-gray-900`}>
-          Welcome back, {userName} 👋
-        </h1>
-        <p className="text-gray-500 mt-1">
-          Here&apos;s what&apos;s happening with your factory today.
-        </p>
-      </div>
-
       {/* Dashboard Cards */}
       <div className="mb-8">
         <Suspense fallback={<CardsSkeleton />}>
-          <DashboardCards companyId={companyId} />
+          <DashboardCards />
         </Suspense>
       </div>
 
       {/* Recent Production */}
       <Suspense fallback={<TableSkeleton />}>
-        <RecentProductionLogs companyId={companyId} />
+        <RecentProductionLogs />
       </Suspense>
     </main>
   );

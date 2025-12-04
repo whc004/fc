@@ -3,19 +3,24 @@
 
 import { useActionState } from 'react';
 import { authenticate } from '@/app/lib/actions';
-import { 
-  UserIcon, 
-  KeyIcon, 
+import {
+  UserIcon,
+  KeyIcon,
   ExclamationCircleIcon,
-  ArrowRightIcon 
+  ArrowRightIcon
 } from '@heroicons/react/24/outline';
 import { Button } from './button';
+import { content, type Language } from '@/app/lib/content';
 
 export default function LoginForm() {
   const [errorMessage, formAction, isPending] = useActionState(
     authenticate,
     undefined,
   );
+
+  // Get language from env or default to 'zh'
+  const lang: Language = (process.env.NEXT_PUBLIC_DEFAULT_LANGUAGE as Language) || 'zh';
+  const t = content[lang];
 
   return (
     <form action={formAction} className="space-y-4">
@@ -26,7 +31,7 @@ export default function LoginForm() {
           className="block text-sm font-medium text-gray-700 mb-2"
           htmlFor="accountNumber"
         >
-          Account 账号
+          {t.login.accountLabel}
         </label>
         <div className="relative">
           <input
@@ -34,7 +39,7 @@ export default function LoginForm() {
             id="accountNumber"
             type="text"
             name="accountNumber"
-            placeholder="Enter your account number"
+            placeholder={t.login.accountPlaceholder}
             required
             autoComplete="username"
           />
@@ -48,7 +53,7 @@ export default function LoginForm() {
           className="block text-sm font-medium text-gray-700 mb-2"
           htmlFor="password"
         >
-          Password 密码
+          {t.login.passwordLabel}
         </label>
         <div className="relative">
           <input
@@ -56,7 +61,7 @@ export default function LoginForm() {
             id="password"
             type="password"
             name="password"
-            placeholder="Enter password"
+            placeholder={t.login.passwordPlaceholder}
             required
             minLength={6}
             autoComplete="current-password"
@@ -74,8 +79,8 @@ export default function LoginForm() {
       )}
 
       {/* Submit Button */}
-      <Button 
-        className="w-full mt-6" 
+      <Button
+        className="w-full mt-6"
         aria-disabled={isPending}
       >
         {isPending ? (
@@ -84,11 +89,11 @@ export default function LoginForm() {
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
             </svg>
-            Logging in...
+            {t.login.loggingIn}
           </span>
         ) : (
           <span className="flex items-center justify-center">
-            Log in 登入
+            {t.login.loginButton}
             <ArrowRightIcon className="ml-2 h-5 w-5" />
           </span>
         )}
